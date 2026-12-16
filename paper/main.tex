@@ -1,5 +1,7 @@
 \documentclass[11pt,a4paper]{article}
 
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,bm}
 \usepackage{booktabs}
@@ -48,7 +50,7 @@ Multi-Granularity Conditional Memory and Gradient-Balanced Unembeddings}}
 \begin{abstract}
 Standard autoregressive language models rely on a single tied vocabulary matrix $\E \in \R^{V \times d}$ for both input lookup and output logit projection. Recent work exposes two distinct bottlenecks at this boundary: in the forward pass, a rank-$d$ single-softmax head restricts next-token distribution expressivity \citep{yang2018breaking,luo2026onona}; in the backward pass, projecting the $V$-dimensional cross-entropy error through $\E^\top$ annihilates $(1 - d/V) \approx 98\%$ of gradient energy in $\ker(\E^\top)$ \citep{godey2026lost}, while weight tying entangles dense output gradients with sparse input lookups \citep{lopardo2026tying}. Existing output-side remedies such as Mixture-of-Softmaxes and \textit{on\'ona} \citep{luo2026onona} incur a $2\times$ vocabulary-projection FLOPs tax at inference, whereas we show empirically that training-only wide auxiliary heads suffer from an \textit{Offloading Trap} when coupled into main logits on natural language.
 
-We present \Method{}, a unified vocabulary-boundary architecture that eliminates all extra LM-head inference FLOPs by combining four orthogonal mechanisms: (i) \textbf{Chorus-PLE}, a single upfront, DRAM-offloadable multi-granularity conditional memory bank (unigram, collision-free CP-factorized bigram, and multi-head hashed 2/3-grams) with basis-level contextual gating across odd Transformer layers; (ii) \textbf{Gradient-Scaled Residual Tying}, which attenuates input-to-output gradient interference and folds into a static input table at serving; (iii) \textbf{Generalized Sigsoftmax}, breaking the forward rank-$d$ softmax bound with two scalars and zero extra matmuls; and (iv) a \textbf{Foldable Byte-CNN} morphological prior that folds algebraically into $\E$ before deployment. Across controlled experiments spanning 142M Dense/MoE, 330M Dense (40 TPP, 13.2B tokens), 1B Dense (20 TPP, 20.66B tokens), and 1B 8-expert top-2 MoE (5.24B zero-repetition tokens), \Method{} exhibits super-additive synergy, zero attenuation with scale, and complete MoE compatibility. At 330M (40 TPP), a 24-layer \Method{} model (349.0M active serving parameters) outperforms a deeper 28-layer Iso-FLOP Standard baseline (376.4M active) by $-0.0162$ nats, cuts LAMBADA perplexity by $12.2\%$ ($30.41 \to 26.71$), and raises 8-task downstream accuracy by $+0.73$ pp ($53.70\%$ vs.\ $52.97\%$), surpassing 40-TPP \textit{on\'ona} ($53.27\%$). At 1B Dense (20 TPP), \Method{} beats the matched 20-layer Standard baseline by $-0.0152$ nats, achieves $1.40\times$ plateau token efficiency, lowers LAMBADA perplexity by $10.6\%$ ($17.58 \to 15.71$), and boosts 8-task accuracy by $+1.62$ pp ($58.51\%$ vs.\ $56.89\%$, winning 7 of 8 tasks)---surpassing 40-TPP \textit{on\'ona} ($58.08\%$) using half the training tokens and zero extra LM-head FLOPs. Finally, directly addressing \textit{on\'ona}'s sole Table~1 failure mode, \Method{} improves 142M MoE by $-0.0352$ nats ($+0.99$ pp 8-task) and 1B 8-expert MoE by $-0.0185$ nats ($2.4643$ vs.\ $2.4828$), slashing LAMBADA perplexity by $9.0\%$ ($23.99 \to 21.84$) and WikiText-2 perplexity by $4.8\%$ ($37.52 \to 35.73$) while winning 7 of 8 downstream tasks ($+0.90$ pp on the 7 multi-choice/generative benchmarks).
+We present \Method{}, an architecture that rethinks how language models remember, learn, and predict words---while keeping a single vocabulary projection ($1.0\times$ LM-head projection FLOPs). \Method{} unifies four orthogonal mechanisms across the lexical boundary: (i) \textbf{Chorus-PLE}, a single upfront, DRAM-offloadable multi-granularity conditional memory bank (unigram, CP-factorized bigram, and multi-head hashed 2/3-grams) with per-layer contextual gating across odd Transformer layers; (ii) \textbf{Gradient-Scaled Residual Tying}, which coordinates input and output learning ($g_{\text{shared}} = g_{\text{output}} + 0.25\,g_{\text{input}}$) and folds into a static input table at serving; (iii) \textbf{Generalized Sigsoftmax}, breaking the forward rank-$d$ softmax bound with two scalars and zero extra vocabulary matmuls; and (iv) an optional \textbf{Foldable Byte-CNN} morphological prior that folds algebraically into $\E_{\text{out}}$ before deployment. Across controlled experiments spanning 142M Dense/MoE, 330M Dense (40 TPP, 13.2B tokens), 1B Dense (20 TPP, 20.66B tokens), and 1B 8-expert top-2 MoE (5.24B zero-repetition tokens), \Method{} exhibits super-additive synergy, zero attenuation with scale, and complete MoE compatibility. At 330M (40 TPP), a 24-layer \Method{} model (349.0M active serving parameters) outperforms a deeper 28-layer Iso-FLOP Standard baseline (376.4M active) by $-0.0162$ nats, cuts LAMBADA perplexity by $12.2\%$ ($30.41 \to 26.71$), and raises 8-task downstream accuracy by $+0.73$ pp ($53.70\%$ vs.\ $52.97\%$), surpassing 40-TPP \textit{on\'ona} ($53.27\%$). At 1B Dense (20 TPP), \Method{} beats the matched 20-layer Standard baseline by $-0.0152$ nats, achieves $1.40\times$ plateau token efficiency, lowers LAMBADA perplexity by $10.6\%$ ($17.58 \to 15.71$), and boosts 8-task accuracy by $+1.62$ pp ($58.51\%$ vs.\ $56.89\%$, winning 7 of 8 tasks)---surpassing 40-TPP \textit{on\'ona} ($58.08\%$) using half the training tokens and a single vocabulary projection. Finally, directly addressing \textit{on\'ona}'s sole Table~1 failure mode, \Method{} improves 142M MoE by $-0.0352$ nats ($+0.99$ pp 8-task) and 1B 8-expert MoE by $-0.0185$ nats ($2.4643$ vs.\ $2.4828$), slashing LAMBADA perplexity by $9.0\%$ ($23.99 \to 21.84$) and WikiText-2 perplexity by $4.8\%$ ($37.52 \to 35.73$) while winning 7 of 8 downstream tasks ($+0.90$ pp on the 7 multi-choice/generative benchmarks).
 \end{abstract}
 
 % =============================================================================
@@ -125,14 +127,21 @@ On real language, every annealed in-logit or post-softmax coupling degraded serv
 \end{proposition}
 Detaching the anchor logits ($\z_{\text{wide}} = \sg(\E\h) + \W_{\text{wide}}\bm{u}$) breaks the offloading feedback loop and produces substantial Mid/Tail gains ($-0.044$ to $-0.060$ nats; \S\ref{sec:offloading}), yet leaves frequent Head tokens unimproved because Head prediction is bounded by contextual representation capacity rather than output dimensionality. This insight motivates shifting capacity expansion to \textit{input/layer-wise conditional memory} paired with \textit{zero-extra-matmul output upgrades}.
 
-\subsection{Unified Architecture: \Method{}}
+\subsection{Unified Architecture: Rethinking the Lexical System (\Method{})}
 \label{sec:arch}
 
-\Method{} augments a Qwen3-style decoder backbone (RMSNorm, RoPE, GQA with QK-Norm, SwiGLU) with four modular, zero-LM-head-overhead mechanisms operating at the input, depth-injection, and output boundaries.
+\Method{} rethinks how a language model remembers phrases, learns word representations without input--output interference, and predicts next tokens---while keeping a single $V \times d$ vocabulary projection ($1.0\times$ LM-head projection FLOPs). Figure~\ref{fig:arch} illustrates the complete end-to-end flow across a Qwen3-style decoder backbone (RMSNorm, RoPE, GQA with QK-Norm, SwiGLU) augmented with four modular lexical-boundary components.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig0_architecture.pdf}
+  \caption{Overview of the \Method{} lexical architecture illustrated on the prefix \texttt{"I live in New [York]"}. (1) \textbf{Chorus-PLE} executes one upfront $O(1)$ host-DRAM lookup across four $n$-gram granularities and injects memory into odd layers via contextual gates. (2) \textbf{Gradient-Scaled Residual Tying} coordinates input and output updates ($g_{\text{shared}} = g_{\text{output}} + 0.25\,g_{\text{input}}$) and folds into a static input table. (3) \textbf{Generalized Sigsoftmax} lifts output expressivity and amplifies backward gradients ($1.81\times$--$2.17\times$ $\|\nabla \h_L\|$) using two scalars and zero extra matmuls. (4) \textbf{Foldable Byte-CNN} injects morphological structure and folds cleanly into $\E_{\text{out}}$ before serving.}
+  \label{fig:arch}
+\end{figure}
 
 \subsubsection{Component 1: Chorus-PLE Multi-Granularity Conditional Memory}
 \label{sec:chorus_ple}
-Rather than duplicating the output projection or storing static $n$-gram facts inside dense FFN weights, \textbf{Chorus-PLE} attaches a \textit{single} shared sparse memory bank $\mathcal{M}$ of configurable parameter budget $P_{\text{mem}}$ (e.g., $150\text{M}$ at 142M, $250\text{M}$ at 330M, $500\text{M}$ at 1B) that is queried \textit{once} before Layer~0 using only input token IDs $x_{1:T}$:
+Rather than duplicating the output projection or forcing dense FFN layers to memorize recurring local phrases, \textbf{Chorus-PLE} equips the model with an on-demand internal lexicon: a \textit{single} shared sparse memory bank $\mathcal{M}$ of configurable parameter budget $P_{\text{mem}}$ ($150\text{M}$ at 142M, $250\text{M}$ at 330M, $400\text{M}$--$500\text{M}$ at 1B) queried \textit{once} before Layer~0 using only input token IDs $x_{1:T}$:
 \begin{equation}
   \bm{m}_t \;=\; \Big[\;
     \underbrace{\bm{T}_{\text{uni}}[x_t]}_{\R^{64}}
@@ -143,9 +152,9 @@ Rather than duplicating the output projection or storing static $n$-gram facts i
   \;\Big] \;\in\; \R^{256},
   \label{eq:chorus_fetch}
 \end{equation}
-where $\bm{T}_{\text{uni}}, \bm{F}_{\text{curr}}, \bm{F}_{\text{prev}} \in \R^{V \times 64}$ provide exact unigram embeddings and a collision-free CP-factorized bigram interaction \citep{tngram2026}, and $\bm{H}_1, \dots, \bm{H}_4 \in \R^{S \times 32}$ are four prime-sized ($S$ odd) multiplicative-XOR hash tables covering two bigram ($n_k=2$) and two trigram ($n_k=3$) heads \citep{deepseek2026engram} whose row count $S$ absorbs the remaining parameter budget $P_{\text{mem}} - 192V$.
+where $\bm{T}_{\text{uni}}, \bm{F}_{\text{curr}}, \bm{F}_{\text{prev}} \in \R^{V \times 64}$ provide exact unigram embeddings and a collision-free CP-factorized bigram interaction \citep{tngram2026}, and $\bm{H}_1, \dots, \bm{H}_4 \in \R^{S \times 32}$ are four prime-sized ($S$ odd) multiplicative-XOR hash tables covering two bigram ($n_k=2$) and two trigram ($n_k=3$) heads \citep{deepseek2026engram} whose row count $S$ absorbs the remaining budget $P_{\text{mem}} - 192V$. Concretely, on the prefix \texttt{"I live in New York"}, processing \texttt{York} retrieves four complementary views simultaneously: \textit{Unigram} (\texttt{York}, lexical identity), \textit{CP Bigram} (\texttt{New York}, factorized pairwise relation), \textit{Hashed Bigram} (\texttt{New York}, direct collocation), and \textit{Hashed Trigram} (\texttt{in New York}, local phrase context).
 
-Following Chorus \citep{chorus2026} and FactorEngram \citep{factorengram2026}, the \textit{same} prefetched tensor $\bm{m}_t \in \R^{256}$ is reused across all odd Transformer layers $\ell \in \{1, 3, 5, \dots, L-1\}$ via a lightweight \textbf{basis-level contextual gate} ($d_g = 192$):
+Following Chorus \citep{chorus2026} and FactorEngram \citep{factorengram2026}, the \textit{same} prefetched tensor $\bm{m}_t \in \R^{256}$ is reused across all odd Transformer layers $\ell \in \{1, 3, 5, \dots, L-1\}$ via a lightweight \textbf{Per-Layer Contextual Gate} ($d_g = 192$):
 \begin{align}
   \bm{q}_t^{(\ell)} &= \RMSNorm\big(\W_q^{(\ell)} \h_t^{(\ell)}\big), \qquad
   \bm{k}_t^{(\ell)} = \RMSNorm\big(\W_k^{(\ell)} \bm{m}_t\big), \qquad
@@ -153,70 +162,98 @@ Following Chorus \citep{chorus2026} and FactorEngram \citep{factorengram2026}, t
   \h_t^{(\ell)} &\leftarrow \h_t^{(\ell)} + \W_o^{(\ell)}\Big(\SiLU\big(\sigma(\bm{q}_t^{(\ell)} \odot \bm{k}_t^{(\ell)}) \odot \bm{v}_t^{(\ell)}\big)\Big),
   \label{eq:basis_gate}
 \end{align}
-with $\W_o^{(\ell)}$ zero-initialized so training begins at exact identity with the standard backbone. Unlike scalar gating \citep{deepseek2026engram}, per-coordinate vector gating $\sigma(\bm{q}_t^{(\ell)} \odot \bm{k}_t^{(\ell)}) \in (0,1)^{d_g}$ dynamically disambiguates polysemous tokens and $n$-grams conditioned on layer-$\ell$ hidden context. Following \citet{deepseek2026engram}, all sparse memory tables receive a separate AdamW group with zero weight decay and $3\times$ learning rate ($\eta_{\text{mem}} = 3\eta$) so infrequent $n$-grams converge rapidly.
+with $\W_o^{(\ell)}$ zero-initialized so training begins at exact identity with the standard backbone. Shallow layers can draw heavily on lexical and collocation cues, deeper layers selectively filter memory by global semantics, and irrelevant phrase matches are suppressed by $\sigma(\bm{q}_t^{(\ell)} \odot \bm{k}_t^{(\ell)}) \in (0,1)^{d_g}$---dynamically disambiguating polysemous $n$-grams without interfering with even layers or MoE expert routing. Following \citet{deepseek2026engram}, all sparse memory tables receive a separate AdamW group with zero weight decay and $3\times$ learning rate ($\eta_{\text{mem}} = 3\eta$).
 
-\subsubsection{Component 2: Foldable Byte-CNN Morphological Prior}
-\label{sec:byte_cnn}
-Standard BPE vocabularies treat morphologically related subwords (e.g., \texttt{run}, \texttt{running}, \texttt{runner}) as orthogonal one-hot indices. We precompute a static UTF-8 byte table $\bm{B} \in \{0,\dots,256\}^{V \times 16}$ for all $V$ tokens and define a lightweight 2-layer depthwise-separable convolutional encoder $f_{\text{byte}}$ ($d_{\text{byte}}=64$, kernel size 3, masked mean+max pooling, linear projection to $\R^d$) producing a morphological residual:
-\begin{equation}
-  \E_{\text{eff}} \;=\; \E_{\text{out}} \;+\; \alpha_{\text{byte}} \cdot 0.02 \cdot \RMSNorm\big(f_{\text{byte}}(\bm{B})\big) \;\in\; \R^{V \times d},
-  \label{eq:byte_cnn}
-\end{equation}
-where $\alpha_{\text{byte}}$ is a learned scalar (initialized to $0.1$) and the $0.02$ factor matches the entrywise standard deviation of $\E_{\text{out}}$. Crucially, because $\bm{B}$ is fixed across all inputs, $f_{\text{byte}}(\bm{B})$ is constant after training and folds algebraically into $\E_{\text{out}}$ before deployment---contributing \textbf{strictly zero serving parameters and zero inference FLOPs}.
-
-\subsubsection{Component 3: Gradient-Scaled Residual Tying}
+\subsubsection{Component 2: Gradient-Scaled Residual Tying}
 \label{sec:grad_tied}
-To decouple input-representation updates from dense negative output gradients while preserving shared semantic anchoring \citep{lopardo2026tying}, we construct the input embedding from $\E_{\text{eff}}$ via a stop-gradient convex combination plus a low-rank residual ($r = 256$):
+Under conventional weight tying, one shared matrix must simultaneously learn \textit{input token representations} (under sparse, input-only updates) and \textit{vocabulary-wide next-token competition} (under dense, every-position output gradients) \citep{lopardo2026tying}. To coordinate these roles without losing shared semantic anchoring, we construct the input table from the effective unembedding $\E_{\text{eff}}$ via a stop-gradient convex combination plus an input-specific low-rank residual ($r = 256$):
 \begin{equation}
   \E_{\text{in}} \;=\; \lambda\,\E_{\text{eff}} + (1 - \lambda)\,\sg(\E_{\text{eff}}) \;+\; \bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top,
   \qquad \lambda = 0.25,
   \label{eq:grad_tied}
 \end{equation}
-where $\bm{U}_{\text{in}} \in \R^{V \times r}$ and $\bm{V}_{\text{in}} \in \R^{d \times r}$. Forward-wise, $\E_{\text{in}} = \E_{\text{eff}} + \bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top$ keeps input and output tightly anchored; backward-wise, input lookup gradients into $\E_{\text{eff}}$ are scaled by $\lambda=0.25$ while $\bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top$ absorbs input-specific geometry cleanly without corrupting the unembedding space. At serving, $\E_{\text{in}}$ is materialized once as a static lookup table (zero extra inference FLOPs).
+where $\bm{U}_{\text{in}} \in \R^{V \times r}$ and $\bm{V}_{\text{in}} \in \R^{d \times r}$. Forward-wise, $\E_{\text{in}} = \E_{\text{eff}} + \bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top$ leaves the shared values unaltered while giving the input side its own low-rank subspace; backward-wise, the shared weight receives the balanced gradient
+\begin{equation}
+  \bm{g}_{\text{shared}} \;=\; \bm{g}_{\text{output}} + 0.25\,\bm{g}_{\text{input}},
+  \label{eq:grad_balance}
+\end{equation}
+attenuating conflicting input-side updates by $75\%$ while $\bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top$ absorbs input-specific geometry cleanly. Crucially, unlike training-only wide heads, training always supervises the exact served projection (eliminating the Offloading Trap), and $\E_{\text{in}}$ folds into one static lookup table before serving.
 
-\subsubsection{Component 4: Generalized Sigsoftmax Output Normalization}
+\subsubsection{Component 3: Generalized Sigsoftmax Output Normalization}
 \label{sec:sigsoftmax}
-Finally, to break the forward rank-$d$ Softmax Bottleneck \textit{without} adding a second vocabulary matmul, we apply a two-parameter Generalized Sigsoftmax \citep{kanai2018sigsoftmax} directly to the single linear projection $\z_t = \E_{\text{eff}} \h_t$:
+To break the forward rank-$d$ Softmax Bottleneck \textit{without} adding a second $V \times d$ vocabulary matmul, we replace standard softmax with a two-scalar Generalized Sigsoftmax \citep{kanai2018sigsoftmax} applied directly to the single linear projection $\z_t = \E_{\text{eff}} \h_t$:
 \begin{equation}
   \log p_t(v) \;=\; \tilde{z}_{t,v} - \log\sum_{u=1}^{V} \exp(\tilde{z}_{t,u}),
   \qquad
   \tilde{z}_{t,v} \;=\; z_{t,v} + \log\sigma(\alpha\, z_{t,v} + \gamma),
   \label{eq:sigsoftmax}
 \end{equation}
-where $\alpha \in [0.1, 4.0]$ (init $1.0$) and $\gamma \in \R$ (init $0.0$) are learned scalars. Because $z \mapsto z + \log\sigma(\alpha z + \gamma)$ is strictly monotonic yet concave-nonlinear, the log-probability matrix $\log\bm{P}$ escapes the rank-$d$ linear subspace of $\bm{H}\E_{\text{eff}}^\top$ while keeping greedy/top-$k$ ranking monotone and requiring \textbf{zero extra matrix multiplications}. Moreover, its derivative $\partial \tilde{z}_v / \partial z_v = 1 + \alpha\big(1 - \sigma(\alpha z_v + \gamma)\big) \in (1, 1+\alpha)$ naturally up-weights gradients on under-confident logits, directly increasing backward gradient norm into $\h_{\text{final}}$ (\S\ref{sec:analysis_grad}).
+where $\alpha \in [0.1, 4.0]$ (init $1.0$) and $\gamma \in \R$ (init $0.0$) are learned scalars. As a concrete illustration, consider predicting \texttt{New York \_\_\_} with raw logits $z_{\text{City}} = +0.5$ and $z_{\text{State}} = -0.5$ at initialization ($\alpha=1, \gamma=0$): standard softmax assigns $(73.1\%, 26.9\%)$, whereas Sigsoftmax warps the distribution nonlinearly to $(81.8\%, 18.2\%)$. Because $z \mapsto z + \log\sigma(\alpha z + \gamma)$ is strictly monotonic for $\alpha > 0$ yet concave-nonlinear, candidate ranking is preserved for fixed logits while (i) across contexts the log-probability matrix $\log\bm{P}$ escapes the rank-$d$ subspace of $\bm{H}\E_{\text{eff}}^\top$, and (ii) during training its derivative $\partial \tilde{z}_v / \partial z_v = 1 + \alpha\big(1 - \sigma(\alpha z_v + \gamma)\big) \in (1, 1+\alpha)$ amplifies gradients on under-confident logits, directly strengthening backward signal into $\h_{\text{final}}$ (\S\ref{sec:analysis_grad}).
 
-\subsection{Exact Serving Folding and Inference Resource Budget}
+\subsubsection{Component 4: Foldable Byte-CNN Morphological Prior}
+\label{sec:byte_cnn}
+Standard BPE vocabularies treat morphologically related subwords (e.g., \texttt{run}, \texttt{runner}, \texttt{running}, \texttt{runs}) as orthogonal token IDs. We precompute a static UTF-8 byte table $\bm{B} \in \{0,\dots,256\}^{V \times 16}$ for all $V$ tokens and define a lightweight 2-layer depthwise-separable convolutional encoder $f_{\text{byte}}$ ($d_{\text{byte}}=64$, kernel size 3, masked mean+max pooling, linear projection to $\R^d$) producing a morphological residual:
+\begin{equation}
+  \E_{\text{eff}} \;=\; \E_{\text{out}} \;+\; \alpha_{\text{byte}} \cdot 0.02 \cdot \RMSNorm\big(f_{\text{byte}}(\bm{B})\big) \;\in\; \R^{V \times d},
+  \label{eq:byte_cnn}
+\end{equation}
+where $\alpha_{\text{byte}}$ is a learned scalar (init $0.1$). Because $\bm{B}$ is fixed across all inputs, $f_{\text{byte}}(\bm{B})$ is constant after training and folds algebraically into $\E_{\text{out}}$ before deployment (\textit{train rich, serve lean})---contributing \textbf{strictly zero serving parameters and zero inference FLOPs}. As our 142M factorial ablation later shows (\S\ref{sec:analysis}, Table~\ref{tab:ablation}), \texttt{Byte-CNN} delivers the strongest rare-token Tail loss yet slows training throughput; consequently, it is optional and can be omitted to form a leaner three-pillar core (\texttt{Chorus-PLE + Grad-Tied + Sigsoftmax}) for 8B+ pretraining.
+
+\subsection{Exact Serving Folding and Inference Cost Accounting}
 \label{sec:folding}
 
-Before inference, we export a zero-overhead serving checkpoint by algebraically folding Eq.~\eqref{eq:byte_cnn}--\eqref{eq:grad_tied}:
+Before inference, we export a folded serving checkpoint by algebraically collapsing Eqs.~\eqref{eq:grad_tied} and~\eqref{eq:byte_cnn}:
 \begin{equation}
   \E_{\text{out}}^{\text{served}} \;\leftarrow\; \E_{\text{out}} + \alpha_{\text{byte}} \cdot 0.02 \cdot \RMSNorm(f_{\text{byte}}(\bm{B})),
   \qquad
   \E_{\text{in}}^{\text{served}} \;\leftarrow\; \E_{\text{out}}^{\text{served}} + \bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top,
 \end{equation}
-discarding $f_{\text{byte}}$ completely. At serving time, the LM head performs \textit{one} standard matrix multiply $\E_{\text{out}}^{\text{served}} \h_t$ (strictly $1\times$ LM-head FLOPs, matching Standard and halving \textit{on\'ona}'s output projection cost). The sparse Chorus-PLE tables ($P_{\text{mem}}$) depend solely on $x_{1:T}$ and execute a single $O(1)$ fetch of $256\text{ floats} = 512\text{ B/token}$ (in bf16) from host DRAM over PCIe while Layer~0 runs, hiding latency completely. Table~\ref{tab:params} summarizes exact served active vs.\ offloadable parameter counts across all three model scales.
+discarding $f_{\text{byte}}$ and $(\bm{U}_{\text{in}}, \bm{V}_{\text{in}})$ completely. To be completely precise about inference cost, Table~\ref{tab:serving_accounting} separates operations eliminated by folding from lightweight operations retained at serving: our headline \textbf{$1.0\times$ LM-head projection FLOPs} means the model executes \textit{one} standard $V \times d$ output matrix multiplication ($\E_{\text{out}}^{\text{served}}\h_t$, halving \textit{on\'ona}'s output GEMM cost), while retaining $O(1)$ host-DRAM memory lookup ($512\text{ B/token}$ in bf16, hidden behind Layer~0 compute), narrow odd-layer gating ($<0.5\%$--$2\%$ of backbone FLOPs), and elementwise Sigsoftmax ($\sim 0.04\%$ of one LM-head matmul). Table~\ref{tab:params} summarizes exact served active vs.\ offloadable parameter counts across all four model scales.
 
 \begin{table}[t]
 \centering
-\caption{Exact parameter and LM-head FLOPs breakdown across model scales. \textit{Active Serving} includes backbone, LM head, folded input residual, and Chorus-PLE layer adapters; \textit{Offloadable Sparse} resides in host DRAM with $O(1)$ per-token lookup ($512$ B/token in bf16).}
+\caption{Transparent training vs.\ serving computation accounting across \Method{} modules. Three training-time parameterizations fold away completely ($0$ serving cost); retained serving modules avoid any extra $V \times d$ vocabulary projection.}
+\label{tab:serving_accounting}
+\small
+\begin{tabular}{llll}
+\toprule
+Module & Role & Training Stage & Serving Stage (Inference) \\
+\midrule
+\texttt{Chorus-PLE} & Remember phrases & Learn sparse $n$-gram tables & Retained: $1\times$ upfront $O(1)$ host lookup ($0$ matmuls) \\
+\texttt{Per-Layer Gate} & Recall what matters & Learn contextual gating & Retained: narrow odd-layer projection ($<0.5\%$--$2\%$ FLOPs) \\
+\texttt{Gradient Scaling} & Coordinate I/O grads & Scale $g_{\text{input}}$ by $\lambda=0.25$ & \textbf{Eliminated ($0$ cost)} \\
+\texttt{Low-Rank Residual} & Separate input space & Learn $\bm{U}_{\text{in}}\bm{V}_{\text{in}}^\top$ & \textbf{Folded into static $\E_{\text{in}}^{\text{served}}$ ($0$ cost)} \\
+\texttt{Foldable Byte-CNN} & Learn from spelling & Learn UTF-8 prior $\Delta_{\text{byte}}$ & \textbf{Folded into static $\E_{\text{out}}^{\text{served}}$ ($0$ cost)} \\
+\texttt{Sigsoftmax} & Flexible prediction & Learn $(\alpha,\gamma)$ + warp grads & Retained: elementwise $\log\sigma(\alpha z+\gamma)$ ($0$ extra GEMMs) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact parameter and LM-head projection FLOPs breakdown across model scales. \textit{Active Serving} includes backbone, LM head, folded input residual, and Chorus-PLE odd-layer adapters; \textit{Offloadable Sparse} resides in host DRAM with $O(1)$ per-token lookup ($512$ B/token in bf16).}
 \label{tab:params}
 \small
 \begin{tabular}{llccccc}
 \toprule
-Scale & Model & Layers / $d$ & Active Serving & Offloadable Sparse & Total Train & LM-Head FLOPs \\
+Scale & Model & Layers / $d$ & Active Serving & Offloadable Sparse & Total Train & LM-Head Proj. \\
 \midrule
-\multirow{3}{*}{142M}
+\multirow{3}{*}{142M Dense}
   & Standard 16L & 16 / 768 & 142.5M & 0 & 142.5M & $1.0\times$ \\
   & \textit{on\'ona} 16L & 16 / 768 & 181.2M & 0 & 181.1M & $2.0\times$ \\
   & \Method{} 16L & 16 / 768 & 155.4M & 150.0M & 305.4M & $\mathbf{1.0\times}$ \\
 \midrule
-\multirow{2}{*}{330M}
+\multirow{2}{*}{330M Dense}
   & Std 28L Iso-FLOP & 28 / 1024 & 376.4M & 0 & 376.4M & $1.0\times$ \\
   & \Method{} 24L & 24 / 1024 & \textbf{349.0M} & 250.0M & 599.2M & $\mathbf{1.0\times}$ \\
 \midrule
-\multirow{2}{*}{1B}
+\multirow{2}{*}{1B Dense}
   & Standard 20L & 20 / 2048 & 1,031.1M & 0 & 1,031.1M & $1.0\times$ \\
   & \Method{} 20L & 20 / 2048 & 1,053.4M & 500.0M & 1,553.6M & $\mathbf{1.0\times}$ \\
+\midrule
+\multirow{2}{*}{1B MoE (8E)}
+  & Standard 1B MoE & 20 / 2048 & 3,060.4M tot. & 0 & 3,060.4M & $1.0\times$ \\
+  & \Method{} 1B MoE & 20 / 2048 & 3,082.7M tot. & 400.0M & 3,482.7M & $\mathbf{1.0\times}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -549,7 +586,7 @@ We investigated how to overcome both the forward Softmax Bottleneck \citep{yang2
 \section{Complete Hyperparameters and Compute Budget}
 \label{app:hparams}
 
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \caption{Hyperparameters across all experimental phases (aligned with Table~7 of \citet{luo2026onona}).}
 \label{tab:hparams}
@@ -581,7 +618,7 @@ Peak VRAM / GPU & 8.5--13.1 GB & 11--14 GB & 29.8 / 24.9 GB & 38.6 / 24.4 GB & 2
 
 \section{Gradient-Scaled Residual Jacobian and Folding Proof}
 \label{app:proof}
-Let $\mathcal{L}(\E_{\text{in}}, \E_{\text{out}})$ denote the total loss as a function of input table $\E_{\text{in}}$ and unembedding table $\E_{\text{out}}$. Under Eqs.~\eqref{eq:byte_cnn}--\eqref{eq:grad_tied}, the chain rule gives:
+Let $\mathcal{L}(\E_{\text{in}}, \E_{\text{out}})$ denote the total loss as a function of input table $\E_{\text{in}}$ and unembedding table $\E_{\text{out}}$. Under Eqs.~\eqref{eq:grad_tied} and~\eqref{eq:byte_cnn}, the chain rule gives:
 \begin{align}
   \frac{\partial \mathcal{L}}{\partial \E_{\text{out}}}
   &= \frac{\partial \mathcal{L}}{\partial \E_{\text{eff}}}\Big|_{\text{out}}
@@ -597,7 +634,7 @@ At $\lambda=0.25$, $75\%$ of the conflicting input-side gradient is diverted awa
 
 \section{Complete 142M Downstream and External Perplexity Verification}
 \label{app:142m_eval}
-\begin{table}[h]
+\begin{table}[ht]
 \centering
 \caption{Exact \texttt{paper\_eval\_reference.py} evaluation of 142M ClimbMix (1.05B tokens) serving checkpoints.}
 \label{tab:142m_eval}

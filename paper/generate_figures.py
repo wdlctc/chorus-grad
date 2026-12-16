@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 import matplotlib as mpl
+import matplotlib.patches as mpatches
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -426,9 +427,208 @@ def make_fig4():
     save_fig(fig, "fig4_gradient_and_cooldown_dynamics")
 
 
+# =============================================================================
+# Figure 0 (Paper Figure 1): CHORUS-GRAD End-to-End Lexical System Architecture
+# =============================================================================
+def make_fig0():
+    fig, ax = plt.subplots(figsize=(13.6, 5.75))
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 44.5)
+    ax.axis("off")
+
+    def box(x, y, w, h, fc, ec, lw=1.4, r=0.8, ls="-", zorder=2):
+        p = mpatches.FancyBboxPatch(
+            (x, y), w, h,
+            boxstyle=f"round,pad=0.25,rounding_size={r}",
+            facecolor=fc, edgecolor=ec, linewidth=lw, linestyle=ls, zorder=zorder
+        )
+        ax.add_patch(p)
+        return p
+
+    def arrow(x0, y0, x1, y1, color="#34495e", lw=1.5, rad=0.0, ls="-", zorder=4):
+        a = mpatches.FancyArrowPatch(
+            (x0, y0), (x1, y1),
+            arrowstyle="-|>,head_length=5.5,head_width=3.2",
+            connectionstyle=f"arc3,rad={rad}",
+            color=color, linewidth=lw, linestyle=ls, zorder=zorder
+        )
+        ax.add_patch(a)
+
+    # Title banner
+    ax.text(50, 43.2, "CHORUS-GRAD: Rethinking How Language Models Remember, Learn, and Predict Words (1.0× LM-Head Projection)",
+            ha="center", va="center", fontsize=11.2, fontweight="bold", color="#1a252f")
+
+    # -------------------------------------------------------------------------
+    # ZONE 1 (Left): Input Tokens + ② Grad-Scaled Residual Tying
+    # -------------------------------------------------------------------------
+    box(1.2, 23.0, 18.0, 14.5, fc="#f4f8fc", ec="#2980b9", lw=1.5, r=1.0)
+    ax.text(10.2, 36.1, "Input Token Sequence", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#1b4f72")
+    box(2.4, 31.8, 15.6, 2.8, fc="#ffffff", ec="#85c1e9", lw=1.0, r=0.5, zorder=3)
+    ax.text(10.2, 33.2, '"I  live  in  New  [York]"', ha="center", va="center", fontsize=8.4,
+            family="monospace", fontweight="bold", color="#1b4f72", zorder=4)
+
+    # ② Grad-Scaled Residual Tying inside Input zone
+    box(2.2, 24.0, 16.0, 6.7, fc="#fef9e7", ec="#d68910", lw=1.4, r=0.7, zorder=3)
+    ax.text(10.2, 29.4, "② Grad-Scaled Residual Tying", ha="center", va="center", fontsize=8.1, fontweight="bold", color="#9a6100", zorder=4)
+    ax.text(10.2, 27.3, r"$E_{\mathrm{in}} = \mathrm{sg}_{0.25}(E_{\mathrm{eff}}) + U_{\mathrm{in}}V_{\mathrm{in}}^\top$",
+            ha="center", va="center", fontsize=8.2, color="#2c3e50", zorder=4)
+    ax.text(10.2, 25.1, "Folds into static table (0 serving FLOPs)", ha="center", va="center",
+            fontsize=7.0, style="italic", color="#9a6100", zorder=4)
+    arrow(10.2, 31.6, 10.2, 30.9, color="#2980b9", lw=1.3)
+
+    # -------------------------------------------------------------------------
+    # ZONE 2 (Bottom-Left -> Center): ① Chorus-PLE Multi-Granularity Memory Bank
+    # -------------------------------------------------------------------------
+    box(1.2, 5.2, 56.5, 13.5, fc="#e8f8f5", ec="#16a085", lw=1.6, r=1.0)
+    ax.text(29.4, 17.3, "① Chorus-PLE: Single Upfront O(1) Host-DRAM Conditional Memory  (Remember Phrases & Recall What Matters)",
+            ha="center", va="center", fontsize=8.0, fontweight="bold", color="#0e6655")
+
+    # 4 granularity memory chips for "York"
+    chips = [
+        ("Unigram", '"York"', "Lexical identity"),
+        ("CP Bigram", '"New York"', "Factorized pair"),
+        ("Hash Bigram", '"New York"', "Direct 2-gram"),
+        ("Hash Trigram", '"in New York"', "Local phrase"),
+    ]
+    for i, (cname, cex, csub) in enumerate(chips):
+        cx = 2.4 + i * 13.7
+        box(cx, 10.6, 12.6, 5.2, fc="#ffffff", ec="#48c9b0", lw=1.1, r=0.6, zorder=3)
+        ax.text(cx + 6.3, 14.7, cname, ha="center", va="center", fontsize=7.8, fontweight="bold", color="#0e6655", zorder=4)
+        ax.text(cx + 6.3, 12.9, cex, ha="center", va="center", fontsize=7.6, family="monospace", color="#1a5276", zorder=4)
+        ax.text(cx + 6.3, 11.4, csub, ha="center", va="center", fontsize=6.8, color="#566573", zorder=4)
+
+    # Bottom bar inside Chorus-PLE explaining single fetch + contextual gate
+    box(2.4, 6.2, 54.1, 3.2, fc="#d1f2eb", ec="#16a085", lw=0.9, r=0.5, zorder=3)
+    ax.text(29.4, 7.8,
+            r"1× upfront lookup before Layer 1 → $e_{\mathrm{mem}}\in\mathbb{R}^{256}$ (512 B/tok)   |   Odd-layer Contextual Gate: $g_l = \sigma(\mathrm{RMS}(h_l)\odot\mathrm{RMS}(k_l)/\sqrt{d/G})$",
+            ha="center", va="center", fontsize=7.5, color="#0b5345", zorder=4)
+
+    # Arrow from Input tokens down into Chorus-PLE
+    arrow(6.0, 22.8, 6.0, 18.9, color="#16a085", lw=1.6)
+    ax.text(10.8, 20.8, "Raw Token IDs only\n(0 GPU HBM, async)", ha="center", va="center", fontsize=6.9, color="#0e6655")
+
+    # -------------------------------------------------------------------------
+    # ZONE 3 (Center): Transformer Backbone (Odd-Layer Gating + Backward Wave)
+    # -------------------------------------------------------------------------
+    box(22.2, 23.0, 35.5, 14.5, fc="#f8f9fa", ec="#5d6d7e", lw=1.4, r=1.0)
+    ax.text(39.95, 36.1, "Transformer Backbone (L Layers · Dense or 8-Expert MoE)",
+            ha="center", va="center", fontsize=8.8, fontweight="bold", color="#2c3e50")
+
+    layers_spec = [
+        (23.4, "Layer 1", "ODD", True),
+        (31.2, "Layer 2", "EVEN", False),
+        (39.0, "Layer 3", "ODD", True),
+        (49.5, "Layer L", "FINAL", False),
+    ]
+    for lx, ltitle, ltag, is_odd in layers_spec:
+        lfc = "#eafaf1" if is_odd else "#ffffff"
+        lec = "#16a085" if is_odd else "#85929e"
+        box(lx, 24.3, 6.6, 10.3, fc=lfc, ec=lec, lw=1.3 if is_odd else 1.0, r=0.6, zorder=3)
+        ax.text(lx + 3.3, 33.1, ltitle, ha="center", va="center", fontsize=8.0, fontweight="bold", color="#2c3e50", zorder=4)
+        ax.text(lx + 3.3, 31.3, ltag, ha="center", va="center", fontsize=6.8, fontweight="bold",
+                color="#0e6655" if is_odd else "#7f8c8d", zorder=4)
+        ax.text(lx + 3.3, 28.8, "Attn +\nFFN/MoE", ha="center", va="center", fontsize=6.9, color="#34495e", zorder=4)
+        if is_odd:
+            box(lx + 0.6, 25.0, 5.4, 2.0, fc="#16a085", ec="#0e6655", lw=0.8, r=0.4, zorder=4)
+            ax.text(lx + 3.3, 26.0, "+ Gate", ha="center", va="center", fontsize=6.9, fontweight="bold", color="#ffffff", zorder=5)
+            # Upward conduit from Chorus-PLE into odd layer
+            arrow(lx + 3.3, 18.9, lx + 3.3, 24.1, color="#16a085", lw=1.6)
+        else:
+            ax.text(lx + 3.3, 26.0, "pass-thru", ha="center", va="center", fontsize=6.5, style="italic", color="#7f8c8d", zorder=4)
+
+    # Horizontal forward arrows between layers
+    arrow(19.4, 29.2, 23.2, 29.2, color="#2980b9", lw=1.6)
+    arrow(30.2, 29.2, 31.0, 29.2, color="#34495e", lw=1.3)
+    arrow(38.0, 29.2, 38.8, 29.2, color="#34495e", lw=1.3)
+    ax.text(47.4, 29.2, "···", ha="center", va="center", fontsize=13, fontweight="bold", color="#5d6d7e")
+    arrow(45.8, 29.2, 46.6, 29.2, color="#34495e", lw=1.2)
+    arrow(48.3, 29.2, 49.3, 29.2, color="#34495e", lw=1.2)
+
+    # -------------------------------------------------------------------------
+    # ZONE 4 (Right): ④ Foldable Byte-CNN + 1× LM Head + ③ 2-Scalar Sigsoftmax
+    # -------------------------------------------------------------------------
+    box(60.6, 5.2, 38.2, 32.3, fc="#fdfefe", ec="#c0392b", lw=1.5, r=1.0)
+    ax.text(79.7, 36.1, "Output Boundary  (Strictly 1.0× LM-Head Projection FLOPs)",
+            ha="center", va="center", fontsize=9.0, fontweight="bold", color="#922b21")
+
+    # 1× Output Projection box
+    box(62.2, 24.3, 15.8, 10.3, fc="#fef5e7", ec="#d35400", lw=1.5, r=0.7, zorder=3)
+    ax.text(70.1, 33.1, "1× LM Head", ha="center", va="center", fontsize=8.8, fontweight="bold", color="#a04000", zorder=4)
+    ax.text(70.1, 30.4, r"$z = E_{\mathrm{eff}}\, h_L$", ha="center", va="center", fontsize=9.4, fontweight="bold", color="#2c3e50", zorder=4)
+    ax.text(70.1, 27.7, r"$E_{\mathrm{eff}} = E_{\mathrm{out}} + \Delta_{\mathrm{byte}}$", ha="center", va="center", fontsize=7.6, color="#7e5109", zorder=4)
+    ax.text(70.1, 25.6, "Single V×d GEMM", ha="center", va="center", fontsize=7.1, fontweight="bold", color="#d35400", zorder=4)
+
+    # ③ 2-Scalar Generalized Sigsoftmax box
+    box(80.6, 20.8, 16.8, 13.8, fc="#fdedec", ec="#c0392b", lw=1.6, r=0.7, zorder=3)
+    ax.text(89.0, 33.2, "③ Generalized", ha="center", va="center", fontsize=8.4, fontweight="bold", color="#922b21", zorder=4)
+    ax.text(89.0, 31.3, "Sigsoftmax", ha="center", va="center", fontsize=8.6, fontweight="bold", color="#c0392b", zorder=4)
+    ax.text(89.0, 28.9, r"$z + \log\sigma(\alpha z + \gamma)$", ha="center", va="center", fontsize=8.2, color="#2c3e50", zorder=4)
+    ax.text(89.0, 26.8, "2 scalars · 0 matmuls", ha="center", va="center", fontsize=7.1, fontweight="bold", color="#922b21", zorder=4)
+    # Concrete mini-example ("New York ___")
+    box(81.4, 21.6, 15.2, 4.1, fc="#ffffff", ec="#f1948a", lw=0.9, r=0.4, zorder=4)
+    ax.text(89.0, 24.8, 'New York ___ (α=1, γ=0):', ha="center", va="center", fontsize=6.5, fontweight="bold", color="#78281f", zorder=5)
+    ax.text(89.0, 23.4, "City (+0.5): 73.1% → 81.8%", ha="center", va="center", fontsize=6.4, family="monospace", color="#1e8449", zorder=5)
+    ax.text(89.0, 22.2, "State (−0.5): 26.9% → 18.2%", ha="center", va="center", fontsize=6.4, family="monospace", color="#7f8c8d", zorder=5)
+
+    # ④ Foldable Byte-CNN box (below 1x LM Head)
+    box(62.2, 12.2, 15.8, 9.2, fc="#f4ecf7", ec="#8e44ad", lw=1.4, ls="--", r=0.7, zorder=3)
+    ax.text(70.1, 20.0, "④ Foldable Byte-CNN", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#6c3483", zorder=4)
+    ax.text(70.1, 18.0, "run / runner / running", ha="center", va="center", fontsize=7.2, family="monospace", color="#4a235a", zorder=4)
+    ax.text(70.1, 16.0, r"UTF-8 bytes → $\Delta_{\mathrm{byte}}$", ha="center", va="center", fontsize=7.5, color="#2c3e50", zorder=4)
+    ax.text(70.1, 13.7, "Folds into E_out before serving\n(0 serving FLOPs; optional at 8B)", ha="center", va="center",
+            fontsize=6.4, style="italic", color="#6c3483", zorder=4)
+
+    # Next-Token Probabilities output pill
+    box(80.6, 12.2, 16.8, 5.4, fc="#eafaf1", ec="#27ae60", lw=1.4, r=0.7, zorder=3)
+    ax.text(89.0, 15.8, "Next-Token Probabilities", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#1e8449", zorder=4)
+    ax.text(89.0, 13.6, r"$P(x_{t+1} \mid x_{1:t})$", ha="center", va="center", fontsize=8.5, color="#196f3d", zorder=4)
+
+    # Serving Cost Summary mini-panel inside Output zone bottom
+    box(62.2, 6.2, 35.2, 4.4, fc="#f8f9fa", ec="#abb2b9", lw=1.0, r=0.5, zorder=3)
+    ax.text(79.8, 9.3, "Train Rich, Serve Lean — Exact Folding Parity (< 4.6e-3 at 1B):",
+            ha="center", va="center", fontsize=7.3, fontweight="bold", color="#2c3e50", zorder=4)
+    ax.text(79.8, 7.4, "Folded away (0 cost): Grad-Scale, UV^T, Byte-CNN  |  Retained (no extra GEMM): O(1) PLE, Gate, SigSM",
+            ha="center", va="center", fontsize=6.0, color="#566573", zorder=4)
+
+    # Connecting arrows in Output Zone
+    arrow(56.3, 29.2, 62.0, 29.2, color="#2c3e50", lw=1.7)
+    ax.text(59.1, 30.6, r"$h_L$", ha="center", va="center", fontsize=8.2, fontweight="bold", color="#2c3e50")
+    arrow(78.2, 29.2, 80.4, 29.2, color="#d35400", lw=1.6)
+    ax.text(79.3, 30.6, r"$z$", ha="center", va="center", fontsize=8.2, fontweight="bold", color="#d35400")
+    arrow(70.1, 21.6, 70.1, 24.1, color="#8e44ad", lw=1.5, ls="--")
+    arrow(89.0, 20.6, 89.0, 17.8, color="#27ae60", lw=1.6)
+
+    # Top Weight-Tying Arc (E_out <-> E_in) + Backward Gradient Amplification Arc!
+    ax.plot([10.2, 10.2, 70.1, 70.1], [37.7, 40.9, 40.9, 34.9], color="#d68910", lw=1.4, ls="--", zorder=3)
+    arrow(10.2, 38.4, 10.2, 37.7, color="#d68910", lw=1.4)
+    box(20.5, 39.6, 33.0, 2.3, fc="#fef9e7", ec="#d68910", lw=1.0, r=0.5, zorder=4)
+    ax.text(37.0, 40.75, r"Weight Tying: $g_{\mathrm{shared}} = g_{\mathrm{output}} + 0.25\,g_{\mathrm{input}}$",
+            ha="center", va="center", fontsize=7.5, fontweight="bold", color="#9a6100", zorder=5)
+
+    # Backward gradient wave arching cleanly ABOVE Output Boundary into Backbone (zero text overlap!)
+    arrow(89.0, 37.7, 55.5, 37.7, color="#c0392b", lw=1.7, rad=0.12, ls="-", zorder=5)
+    box(60.2, 38.8, 25.4, 2.2, fc="#fdedec", ec="#c0392b", lw=1.0, r=0.5, zorder=6)
+    ax.text(72.9, 39.9, r"Backprop: 1.81×–2.17× $\|\nabla h_L\|$ (+13.5% Eq.10)",
+            ha="center", va="center", fontsize=7.1, fontweight="bold", color="#922b21", zorder=7)
+
+    # Bottom clean color legend strip
+    legend_items = [
+        (10.5, "#16a085", "#e8f8f5", "Retained Lightweight: O(1) Host PLE + Odd-Layer Gate"),
+        (46.0, "#d68910", "#fef9e7", "Folded Before Serving (0 FLOPs): Grad-Scale, UV^T, Byte-CNN"),
+        (82.5, "#c0392b", "#fdedec", "1.0× LM-Head GEMM + 2-Scalar Sigsoftmax"),
+    ]
+    for lx, ec, fc, txt in legend_items:
+        box(lx - 9.5, 1.0, 2.0, 1.8, fc=fc, ec=ec, lw=1.3, r=0.3)
+        ax.text(lx - 6.8, 1.9, txt, ha="left", va="center", fontsize=7.4, fontweight="bold", color="#2c3e50")
+
+    fig.tight_layout(pad=0.3)
+    save_fig(fig, "fig0_architecture")
+
+
 if __name__ == "__main__":
+    make_fig0()
     make_fig1()
     make_fig2()
     make_fig3()
     make_fig4()
-    print("All 4 publication figures generated successfully!")
+    print("All 5 publication figures generated successfully!")
