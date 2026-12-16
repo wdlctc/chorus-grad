@@ -33,7 +33,7 @@
 \newcommand{\sg}{\operatorname{sg}}
 \newcommand{\RMSNorm}{\operatorname{RMSNorm}}
 \newcommand{\SiLU}{\operatorname{SiLU}}
-\newcommand{\Method}{\textsc{Chorus-Grad}}
+\newcommand{\Method}{\textnormal{\textsc{Chorus-Grad}}}
 
 \title{\textbf{Escaping the Vocabulary Bottleneck at Zero LM-Head Overhead:\\
 Multi-Granularity Conditional Memory and Gradient-Balanced Unembeddings}}
@@ -215,6 +215,7 @@ discarding $f_{\text{byte}}$ and $(\bm{U}_{\text{in}}, \bm{V}_{\text{in}})$ comp
 \caption{Transparent training vs.\ serving computation accounting across \Method{} modules. Three training-time parameterizations fold away completely ($0$ serving cost); retained serving modules avoid any extra $V \times d$ vocabulary projection.}
 \label{tab:serving_accounting}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llll}
 \toprule
 Module & Role & Training Stage & Serving Stage (Inference) \\
@@ -227,6 +228,7 @@ Module & Role & Training Stage & Serving Stage (Inference) \\
 \texttt{Sigsoftmax} & Flexible prediction & Learn $(\alpha,\gamma)$ + warp grads & Retained: elementwise $\log\sigma(\alpha z+\gamma)$ ($0$ extra GEMMs) \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 \begin{table}[t]
@@ -234,6 +236,7 @@ Module & Role & Training Stage & Serving Stage (Inference) \\
 \caption{Exact parameter and LM-head projection FLOPs breakdown across model scales. \textit{Active Serving} includes backbone, LM head, folded input residual, and Chorus-PLE odd-layer adapters; \textit{Offloadable Sparse} resides in host DRAM with $O(1)$ per-token lookup ($512$ B/token in bf16).}
 \label{tab:params}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llccccc}
 \toprule
 Scale & Model & Layers / $d$ & Active Serving & Offloadable Sparse & Total Train & LM-Head Proj. \\
@@ -256,6 +259,7 @@ Scale & Model & Layers / $d$ & Active Serving & Offloadable Sparse & Total Train
   & \Method{} 1B MoE & 20 / 2048 & 3,082.7M tot. & 400.0M & 3,482.7M & $\mathbf{1.0\times}$ \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 % =============================================================================
@@ -291,6 +295,7 @@ Following \citet{godey2026lost}, we first test whether training-only wide heads 
 \caption{Phase 0 \texttt{SpamLang} ($V=65{,}536$, 30L, 41.0M tokens). All metrics are measured strictly on the \textbf{served} inference head. \texttt{Wide-FFN Oracle} achieves $-0.65$ nats and $+9.0\%$ copy accuracy at strict zero inference overhead, while hash-based \texttt{PWR-Aux} hurts served loss despite reducing joint Eq.~\eqref{eq:nullspace} null-space loss to $96.57\%$.}
 \label{tab:spamlang}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lcccccc}
 \toprule
 Method & Served Head & Val Loss ($\downarrow$) & Copy Acc ($\uparrow$) & Base $L_{\text{null}}$ & Joint $L_{\text{null}}$ & $\|\nabla \h_{\text{final}}\|$ \\
@@ -303,6 +308,7 @@ Standard (Baseline) & $1\times$ & 7.9406 & 55.86\% & 99.30\% & 99.30\% & 0.00320
 \textit{on\'ona} (Reference) & $2\times$ & 6.6442 & 67.19\% & 99.64\% & 99.06\% & 0.00465 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 Table~\ref{tab:spamlang} and Figure~\ref{fig:142m}(b) establish two diagnostic laws: (1) on pure high-rank copying, relieving the backward bottleneck with exact-token wide supervision (\texttt{Wide-FFN Oracle}) delivers a massive $-0.6468$ nat reduction and $+8.98$ pp copy accuracy gain at \textit{zero} inference cost (capturing $50\%$ of $2\times$-head \textit{on\'ona}'s gain with $1\times$ serving cost); (2) reducing $L_{\text{null}}$ numerically is \textit{not} sufficient---\texttt{PWR-Aux (MultiTap)} achieves the lowest joint null-space loss ($96.57\%$, $2.23\times$ captured gradient norm), yet worsens served loss ($+0.128$ nats) because random hash buckets inject geometrically misaligned gradients across unrelated tokens.
@@ -318,6 +324,7 @@ Next, we test training-only wide heads on real natural language (142M Dense, 16L
 \caption{Phase 2 (142M ClimbMix, 1.05B tokens, Step 4000). Every head that couples a training-only branch into the main logits (\texttt{Twin-Merge}, \texttt{ResidWide}, \texttt{ResidPostSM}) suffers the \textbf{Offloading Trap} upon cooldown. Detaching the base anchor (\texttt{ResidSampled}) eliminates offloading and beats \textit{on\'ona} on Mid/Tail tokens, yet does not improve overall loss.}
 \label{tab:offloading}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 Method (142M, 1.05B tok) & Served Val ($\downarrow$) & $\Delta$ vs.\ Std 16L & Head & Mid & Tail \\
@@ -336,6 +343,7 @@ Standard 18L (+2L Iso-FLOP) & 3.0249 & $-0.0062$ & 2.6785 & 4.6538 & 2.8159 \\
 \texttt{ResidSampled} (detached, clean) & 3.0323 & $+0.0012$ & 2.6847 & 4.6669 & \textbf{2.8514} \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 Table~\ref{tab:offloading} reveals a sharp empirical dichotomy. Every variant that mixes wide logits or probabilities into the main loss during the plateau (\texttt{Twin-Merge}, \texttt{ResidWide}, \texttt{ResidPostSM}) suffers severe post-cooldown degradation ($+0.034$ to $+0.303$ nats) even with self-distillation KL---confirming the Offloading Trap (\S\ref{sec:offloading_theory}). By contrast, \texttt{ResidSampled} detaches $\E\h$ when training the auxiliary wide branch, completely eliminating offloading and crushing Standard on Mid ($4.6244$, $-0.0439$) and Tail ($2.8514$, $-0.0595$, beating \textit{on\'ona}), while leaving frequent Head tokens slightly behind ($+0.0018$ to $+0.0100$), where next-token uncertainty is dominated by contextual representation capacity rather than unembedding rank.
@@ -358,6 +366,7 @@ Pivoting directly to our zero-LM-head-overhead architectural axis, we benchmark 
 \caption{Phase 3 142M ClimbMix Shootout (1.05B tokens, Step 4000). All non-\textit{on\'ona} methods maintain $1\times$ LM-head inference FLOPs. Notice super-additive synergy between \texttt{Chorus-PLE 150M} ($-0.0234$) and \texttt{Grad-Tied Sigsoftmax} ($-0.0062$): combined gain is $-0.0325$ vs.\ additive $-0.0296$.}
 \label{tab:142m}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 Method (142M, 1.05B tok) & Active / Total & Train ktok/s & Served Val ($\downarrow$) & $\Delta$ vs.\ Std 16L & Head & Mid & Tail \\
@@ -376,6 +385,7 @@ Standard 18L (+2L Iso-FLOP) & 155.4M / 155.4M & 272.7$^\dagger$ & 3.0249 & $-0.0
 \bottomrule
 \multicolumn{8}{l}{\footnotesize $^\dagger$Std 16L/18L were run prior to co-tenant GPU load; all Phase 3 runs and \textit{on\'ona} 16L share identical load ($117$--$162$ ktok/s).}
 \end{tabular}
+}
 \end{table}
 
 Four key findings emerge from Table~\ref{tab:142m} and Figure~\ref{fig:142m}(a):
@@ -409,6 +419,7 @@ To verify whether \Method{}'s gains persist under full compute-optimal, over-tra
 \caption{Main Scaling Results under the \textbf{Iso-Active-FLOP} ($1.0\times$ LM-head FLOPs) protocol (Table~1 format of \citet{luo2026onona}; strict Iso-Total-Param comparisons appear in Tables~\ref{tab:142m} and~\ref{tab:ablation}). All our models are evaluated directly on algebraically folded \texttt{served\_model\_zero\_overhead.pt} via \texttt{paper\_eval\_reference.py}. \Method{} additionally holds $250\text{M}$ (330M), $500\text{M}$ (1B Dense), and $400\text{M}$ (1B MoE) host-offloadable \texttt{Chorus-PLE} lookup parameters ($0$ GPU HBM required at serving). Reference rows from \citet{luo2026onona} are italicized.}
 \label{tab:main_ppl}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llccccc}
 \toprule
 Scale / Budget & Model & Layers / Active & Val Loss ($\downarrow$) & LAMBADA PPL ($\downarrow$) & WT2 PPL ($\downarrow$) & 8-Task Avg ($\uparrow$) \\
@@ -440,6 +451,7 @@ Scale / Budget & Model & Layers / Active & Val Loss ($\downarrow$) & LAMBADA PPL
 \multicolumn{7}{l}{\footnotesize $^\ast$Paper 1B validation loss used a separate held-out split of their 23.9B pool; our pairs share ClimbMix \texttt{val.bin}.}\\
 \multicolumn{7}{l}{\footnotesize $^\dagger$On 1B MoE (5.24B), \Method{} wins 7/8 tasks ($+0.90$ pp avg on all 7 multi-choice/generative tasks: $54.97\%$ vs.\ $54.07\%$); binary BoolQ swings $-7.61$ pp.}
 \end{tabular}
+}
 \end{table}
 
 \begin{table}[t]
@@ -448,6 +460,7 @@ Scale / Budget & Model & Layers / Active & Val Loss ($\downarrow$) & LAMBADA PPL
 \label{tab:downstream}
 \small
 \setlength{\tabcolsep}{4.8pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{llccccccccc}
 \toprule
 Scale & Model & HS & ARC-E & ARC-C & PIQA & BoolQ & SciQ & LAMB. & MMLU & \textbf{Avg.} \\
@@ -468,6 +481,7 @@ Scale & Model & HS & ARC-E & ARC-C & PIQA & BoolQ & SciQ & LAMB. & MMLU & \textb
 \bottomrule
 \multicolumn{11}{l}{\footnotesize $^\dagger$Excluding binary yes/no BoolQ prior variance at 5.24B tokens, \Method{} 1B MoE sweeps 7/7 benchmarks ($54.97\%$ vs.\ $54.07\%$, $\mathbf{+0.90}$ pp).}
 \end{tabular}
+}
 \end{table}
 
 \paragraph{Validation Loss and Token Efficiency.}
@@ -502,6 +516,7 @@ To isolate the exact causal contribution of each component inside \Method{}, we 
 \label{tab:ablation}
 \small
 \setlength{\tabcolsep}{4.2pt}
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
 142M Component Variant (Step 4000) & Val ($\downarrow$) & $\Delta$ Std & H / M / T & $\|\nabla \h\|$ & $L_{\text{null}}$ & WT2 / LAMB. PPL & 8-Task \\
@@ -523,6 +538,7 @@ Standard 18L (+2L Iso-FLOP) & 3.0249 & $-0.0062$ & 2.679 / 4.654 / 2.816 & 0.007
 \texttt{Full 4-Comp (+ Byte-CNN)} & 3.0117 & $-0.0194$ & 2.670 / 4.618 / \textbf{2.802} & \textbf{0.01099} & \textbf{99.03\%} & 92.13 / 167.87 & 45.09\% \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 Table~\ref{tab:ablation} surfaces three sharp architectural conclusions:
@@ -591,6 +607,7 @@ We investigated how to overcome both the forward Softmax Bottleneck \citep{yang2
 \caption{Hyperparameters across all experimental phases (aligned with Table~7 of \citet{luo2026onona}).}
 \label{tab:hparams}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 Setting & Phase 0 (\texttt{SpamLang}) & Phase 2/3 (142M) & 330M Dense (40 TPP) & 1B Dense (20 TPP) & 1B MoE (5.24B) \\
@@ -614,6 +631,7 @@ Parallelism & 1$\times$H100 & 1$\times$H100 & 4$\times$H100 DDP & 4$\times$H100 
 Peak VRAM / GPU & 8.5--13.1 GB & 11--14 GB & 29.8 / 24.9 GB & 38.6 / 24.4 GB & 25.8 / 22.5 GB \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 \section{Gradient-Scaled Residual Jacobian and Folding Proof}
@@ -639,6 +657,7 @@ At $\lambda=0.25$, $75\%$ of the conflicting input-side gradient is diverted awa
 \caption{Exact \texttt{paper\_eval\_reference.py} evaluation of 142M ClimbMix (1.05B tokens) serving checkpoints.}
 \label{tab:142m_eval}
 \small
+\resizebox{\ifdim\width>\textwidth\textwidth\else\width\fi}{!}{%
 \begin{tabular}{lcccccccccc}
 \toprule
 142M Model (1.05B tok) & WT2 PPL ($\downarrow$) & LAMB. PPL ($\downarrow$) & HS & ARC-E & ARC-C & PIQA & BoolQ & SciQ & LAMB. & \textbf{Avg.} \\
@@ -649,6 +668,7 @@ Standard 16L & 95.38 & 210.05 & 31.17 & 47.43 & 26.45 & 64.47 & 61.44 & 82.70 & 
 \texttt{Chorus-PLE 150M} & \textbf{90.20} & \textbf{165.13} & 31.36 & \textbf{48.61} & 26.19 & \textbf{65.45} & 60.95 & 82.00 & 22.45 & 45.28 \\
 \bottomrule
 \end{tabular}
+}
 \end{table}
 
 \end{document}
