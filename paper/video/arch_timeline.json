@@ -1,0 +1,76 @@
+{
+  "total_sec": 158.763,
+  "fps": 30,
+  "beats": [
+    {
+      "id": "beat1_bottleneck",
+      "label": "1. Bottleneck",
+      "start": 0.0,
+      "speak_start": 0.8,
+      "speak_end": 20.865,
+      "end": 21.765,
+      "duration": 21.765,
+      "narration": "Welcome to a continuous walkthrough of the Chorus-Grad architecture. In a standard Transformer, every token flows left to right into a single rank-d output head. Forward, this squeezes fifty thousand vocabulary logits through a narrow bottleneck. Backward, ninety-eight point six percent of logit gradient energy vanishes in the null space before reaching the backbone."
+    },
+    {
+      "id": "beat2_chorus_ple",
+      "label": "2. Chorus-PLE",
+      "start": 21.765,
+      "speak_start": 22.265,
+      "speak_end": 45.772,
+      "end": 46.572,
+      "duration": 24.806,
+      "narration": "Chorus-Grad attacks both ends of this pipeline with zero extra output matmuls. On the input side, Chorus-PLE performs one upfront O-of-1 lookup per token across multi-granularity unigram, bigram, and suffix hash tables. Because this lookup depends only on raw token IDs, the entire memory bank lives in host RAM or NVMe with zero GPU HBM overhead and asynchronous prefetching."
+    },
+    {
+      "id": "beat3_gating",
+      "label": "3. Odd-Layer Gate",
+      "start": 46.572,
+      "speak_start": 47.072,
+      "speak_end": 67.056,
+      "end": 67.856,
+      "duration": 21.284,
+      "narration": "Rather than dumping memory only at layer zero, Chorus-PLE injects projected memory vectors into every odd Transformer layer via contextual RMS gating. Each odd layer compares its normalized hidden state against a memory key through a sigmoid gate, dynamically pulling in lexical facts only when context demands it \u2014 completely orthogonal to MoE expert routing."
+    },
+    {
+      "id": "beat4_residual_tying",
+      "label": "4. Residual Tying",
+      "start": 67.856,
+      "speak_start": 68.356,
+      "speak_end": 90.116,
+      "end": 90.916,
+      "duration": 23.061,
+      "narration": "Now follow the hidden state to the output head. Instead of a training-only wide head that triggers the Offloading Trap, we decompose the unembedding into a tied embedding matrix plus a gradient-scaled residual: W-tie plus s times Delta-W, with s equal to 0.05. This gently decouples input and output gradient scales while always supervising the exact served projection."
+    },
+    {
+      "id": "beat5_sigsoftmax",
+      "label": "5. 2-Scalar Head",
+      "start": 90.916,
+      "speak_start": 91.416,
+      "speak_end": 113.076,
+      "end": 113.876,
+      "duration": 22.96,
+      "narration": "Next, right before normalization, we replace standard softmax with a two-scalar Generalized Sigsoftmax: probability proportional to exp of z times sigmoid of alpha z plus beta. With literally two learnable scalars and zero extra matrix multiplications, this nonlinear warp breaks the rank-d softmax bottleneck and beats a two-layer deeper baseline on its own."
+    },
+    {
+      "id": "beat6_backprop",
+      "label": "6. Gradient Flow",
+      "start": 113.876,
+      "speak_start": 114.376,
+      "speak_end": 132.468,
+      "end": 133.368,
+      "duration": 19.492,
+      "narration": "Now watch backpropagation reverse across the exact same canvas. Because Generalized Sigsoftmax reshapes the Jacobian and residual tying unlocks specialized output directions, backward gradient norm entering the Transformer backbone surges by up to two point one seven times \u2014 fueling faster learning across every layer."
+    },
+    {
+      "id": "beat7_fold",
+      "label": "7. Serving Fold",
+      "start": 133.368,
+      "speak_start": 133.968,
+      "speak_end": 156.363,
+      "end": 158.763,
+      "duration": 25.395,
+      "narration": "Finally, when training ends, watch the serving fold happen right in place. W-tie and s times Delta-W algebraically collapse into one standard LM-head matrix with parity below five times ten to the minus three. At inference, Chorus-Grad runs at strictly 1.0x LM-head flops \u2014 one upfront host fetch, gated odd layers, and one standard output head."
+    }
+  ]
+}

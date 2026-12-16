@@ -1,0 +1,52 @@
+{
+  "ckpt": "runs/scale_1b_dense_20tpp/champ_1b_20L_20tpp/served_model_zero_overhead.pt",
+  "head_type": "grad_tied_sigsoftmax",
+  "mem_type": "chorus_ple",
+  "params": {
+    "total_train": 1553351042,
+    "backbone": 928078848,
+    "mem_sparse_offloadable": 500000128,
+    "mem_adapter_active": 8847360,
+    "total_served_inference": 1053350914,
+    "train_only_extra": 0
+  },
+  "ppl": {
+    "wikitext2_word_ppl": 30.899457047354115,
+    "lambada_word_ppl": 15.711124032946511
+  },
+  "tasks": {
+    "lambada_openai": {
+      "accuracy": 0.4246070250339608,
+      "n": 5153
+    },
+    "hellaswag": {
+      "accuracy": 0.568213503286198,
+      "n": 10042
+    },
+    "arc_easy": {
+      "accuracy": 0.7041245791245792,
+      "n": 2376
+    },
+    "arc_challenge": {
+      "accuracy": 0.3984641638225256,
+      "n": 1172
+    },
+    "piqa": {
+      "accuracy": 0.7486398258977149,
+      "n": 1838
+    },
+    "boolq": {
+      "accuracy": 0.6336391437308868,
+      "n": 3270
+    },
+    "sciq": {
+      "accuracy": 0.92,
+      "n": 1000
+    },
+    "mmlu": {
+      "accuracy": 0.2828656886483407,
+      "n": 14042
+    }
+  },
+  "eight_task_avg_pct": 58.51
+}

@@ -1,0 +1,52 @@
+{
+  "ckpt": "runs/phase3_emb_scaling_142m_1Btok/gpu3_ple_gemma4_38m/served_model_zero_overhead.pt",
+  "head_type": "standard",
+  "mem_type": "ple_gemma4",
+  "params": {
+    "total_train": 182283008,
+    "backbone": 103836416,
+    "mem_sparse_offloadable": 38633472,
+    "mem_adapter_active": 1179648,
+    "total_served_inference": 143649536,
+    "train_only_extra": 0
+  },
+  "ppl": {
+    "wikitext2_word_ppl": 93.28934409611227,
+    "lambada_word_ppl": 190.92210545669766
+  },
+  "tasks": {
+    "lambada_openai": {
+      "accuracy": 0.21831942557733358,
+      "n": 5153
+    },
+    "hellaswag": {
+      "accuracy": 0.3105954989046007,
+      "n": 10042
+    },
+    "arc_easy": {
+      "accuracy": 0.48569023569023567,
+      "n": 2376
+    },
+    "arc_challenge": {
+      "accuracy": 0.2781569965870307,
+      "n": 1172
+    },
+    "piqa": {
+      "accuracy": 0.6496191512513602,
+      "n": 1838
+    },
+    "boolq": {
+      "accuracy": 0.6207951070336392,
+      "n": 3270
+    },
+    "sciq": {
+      "accuracy": 0.808,
+      "n": 1000
+    },
+    "mmlu": {
+      "accuracy": 0.24405355362483977,
+      "n": 14042
+    }
+  },
+  "eight_task_avg_pct": 45.19
+}

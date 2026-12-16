@@ -1,0 +1,24 @@
+# Python & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.DS_Store
+*.egg-info/
+
+# Model checkpoints & raw data (keep lightweight vocab byte prior in assets/ and JSON logs in paper/data/runs/)
+/runs/
+*.bin
+*.pt
+!assets/gpt2_vocab_bytes.pt
+
+# Heavy video/audio render artifacts & compiled binaries (keep source scripts!)
+paper/video/*.mp4
+paper/video/*.wav
+paper/video/*.aiff
+paper/video/mux_mp4
+paper/video/frames/
+paper/video/arch_frames/
+paper/video/tmp_*/
+paper/video/previews/
+paper/video/arch_previews/

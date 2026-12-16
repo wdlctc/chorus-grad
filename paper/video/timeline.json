@@ -1,0 +1,66 @@
+{
+  "total_sec": 122.102,
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "scene1_hook",
+      "title": "The Dual Vocabulary Bottleneck",
+      "start": 0.0,
+      "speak_start": 0.7,
+      "speak_end": 17.608,
+      "end": 18.508,
+      "duration": 18.508,
+      "narration": "Every large language model squeezes fifty thousand words through a single narrow door. Forward, a rank-d softmax limits output expressivity. Backward, ninety-eight percent of gradient energy vanishes in the null space. Introducing Chorus-Grad: escaping the vocabulary bottleneck at zero LM-head overhead."
+    },
+    {
+      "id": "scene2_dilemma",
+      "title": "The Dilemma & The Offloading Trap",
+      "start": 18.508,
+      "speak_start": 19.008,
+      "speak_end": 34.612,
+      "end": 35.412,
+      "duration": 16.904,
+      "narration": "Prior fixes face a harsh tradeoff. Multi-projection heads like onona double LM-head inference flops and regress on one-billion MoE. Meanwhile, training-only wide heads fall into what we call the Offloading Trap: the base head coasts on the plateau and collapses once the wide branch anneals away."
+    },
+    {
+      "id": "scene3_arch",
+      "title": "The Chorus-Grad Architecture",
+      "start": 35.412,
+      "speak_start": 35.912,
+      "speak_end": 58.214,
+      "end": 59.114,
+      "duration": 23.702,
+      "narration": "Chorus-Grad solves both sides with zero extra output matmuls. First, Chorus-PLE performs one upfront host-memory fetch of multi-granularity n-grams, injected across odd layers via contextual gating. Second, Gradient-Scaled Residual Tying and a two-scalar Generalized Sigsoftmax lift output rank and double backward gradient flow \u2014 folding cleanly into one standard LM head at serving."
+    },
+    {
+      "id": "scene4_scaling",
+      "title": "Scaling from 330M to 1B Dense",
+      "start": 59.114,
+      "speak_start": 59.614,
+      "speak_end": 82.996,
+      "end": 83.896,
+      "duration": 24.782,
+      "narration": "The gains scale with zero attenuation. At 330 million parameters over 13.2 billion tokens, a 24-layer Chorus-Grad model beats a deeper 28-layer standard baseline by 0.016 nats, delivering 1.67x token efficiency. At 1 billion dense parameters, it maintains 1.40x token efficiency and a 0.015 nat lead."
+    },
+    {
+      "id": "scene5_downstream_moe",
+      "title": "Downstream Explosion & MoE Victory",
+      "start": 83.896,
+      "speak_start": 84.396,
+      "speak_end": 110.557,
+      "end": 111.457,
+      "duration": 27.561,
+      "narration": "Downstream gains double with scale. At 1 billion parameters, Chorus-Grad boosts 8-task accuracy by 1.62 percentage points to 58.51 percent \u2014 winning 7 of 8 tasks, slashing LAMBADA perplexity by 10.6 percent, and surpassing 40-TPP onona using half the training tokens. Better yet, on 8-expert MoE, Chorus-Grad eliminates routing conflict and leads standard MoE by 0.028 nats."
+    },
+    {
+      "id": "scene6_outro",
+      "title": "Zero Overhead, Maximum Scale",
+      "start": 111.457,
+      "speak_start": 111.957,
+      "speak_end": 119.902,
+      "end": 122.102,
+      "duration": 10.645,
+      "narration": "One-x LM-head flops. Up to 1.67x token efficiency. Zero attenuation to one billion parameters. Chorus-Grad."
+    }
+  ]
+}

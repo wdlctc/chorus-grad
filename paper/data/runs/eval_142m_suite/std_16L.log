@@ -1,0 +1,13 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[PPL] WikiText-2 word PPL = 95.382 (7.4s)
+[PPL+ACC] LAMBADA word PPL = 210.046 | acc = 21.42% (27.6s)
+[TASK] hellaswag       :  31.17% (n=10042, 51.0s)
+[TASK] arc_easy        :  47.43% (n=2376, 7.5s)
+[TASK] arc_challenge   :  26.45% (n=1172, 4.0s)
+[TASK] piqa            :  64.47% (n=1838, 2.8s)
+[TASK] boolq           :  61.44% (n=3270, 11.5s)
+[TASK] sciq            :  82.70% (n=1000, 5.9s)
+[TASK] mmlu            :  26.25% (n=14042, 285.5s)
+
+=== 8-TASK AVERAGE: 45.17% (total 405.7s) ===
+Saved evaluation report to runs/eval_142m_suite/std_16L.json

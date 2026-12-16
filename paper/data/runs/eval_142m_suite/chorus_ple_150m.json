@@ -1,0 +1,52 @@
+{
+  "ckpt": "runs/phase3_emb_scaling_142m_1Btok/gpu6_chorus_ple_150m/served_model_zero_overhead.pt",
+  "head_type": "standard",
+  "mem_type": "chorus_ple",
+  "params": {
+    "total_train": 295615616,
+    "backbone": 103836416,
+    "mem_sparse_offloadable": 150000000,
+    "mem_adapter_active": 3145728,
+    "total_served_inference": 145615616,
+    "train_only_extra": 0
+  },
+  "ppl": {
+    "wikitext2_word_ppl": 90.20491617315584,
+    "lambada_word_ppl": 165.12706120396513
+  },
+  "tasks": {
+    "lambada_openai": {
+      "accuracy": 0.22452940034931107,
+      "n": 5153
+    },
+    "hellaswag": {
+      "accuracy": 0.31358295160326627,
+      "n": 10042
+    },
+    "arc_easy": {
+      "accuracy": 0.4861111111111111,
+      "n": 2376
+    },
+    "arc_challenge": {
+      "accuracy": 0.2619453924914676,
+      "n": 1172
+    },
+    "piqa": {
+      "accuracy": 0.6545157780195865,
+      "n": 1838
+    },
+    "boolq": {
+      "accuracy": 0.609480122324159,
+      "n": 3270
+    },
+    "sciq": {
+      "accuracy": 0.82,
+      "n": 1000
+    },
+    "mmlu": {
+      "accuracy": 0.25210084033613445,
+      "n": 14042
+    }
+  },
+  "eight_task_avg_pct": 45.28
+}

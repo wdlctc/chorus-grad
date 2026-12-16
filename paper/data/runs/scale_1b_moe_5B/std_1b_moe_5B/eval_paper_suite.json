@@ -1,0 +1,52 @@
+{
+  "ckpt": "runs/scale_1b_moe_5B/std_1b_moe_5B/served_model_zero_overhead.pt",
+  "head_type": "standard",
+  "mem_type": "none",
+  "params": {
+    "total_train": 3060423680,
+    "backbone": 2957401088,
+    "mem_sparse_offloadable": 0,
+    "mem_adapter_active": 0,
+    "total_served_inference": 3060423680,
+    "train_only_extra": 0
+  },
+  "ppl": {
+    "wikitext2_word_ppl": 37.51550194752527,
+    "lambada_word_ppl": 23.99094812293725
+  },
+  "tasks": {
+    "lambada_openai": {
+      "accuracy": 0.3790025228022511,
+      "n": 5153
+    },
+    "hellaswag": {
+      "accuracy": 0.49900418243377814,
+      "n": 10042
+    },
+    "arc_easy": {
+      "accuracy": 0.6464646464646465,
+      "n": 2376
+    },
+    "arc_challenge": {
+      "accuracy": 0.35921501706484643,
+      "n": 1172
+    },
+    "piqa": {
+      "accuracy": 0.735582154515778,
+      "n": 1838
+    },
+    "boolq": {
+      "accuracy": 0.6024464831804281,
+      "n": 3270
+    },
+    "sciq": {
+      "accuracy": 0.89,
+      "n": 1000
+    },
+    "mmlu": {
+      "accuracy": 0.27581541091012673,
+      "n": 14042
+    }
+  },
+  "eight_task_avg_pct": 54.84
+}
